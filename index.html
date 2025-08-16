@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>English • Programming Concepts — Single-question Test</title>
+  <style>
+    :root{--accent:#003DB0;--bg:#fbfdff;--card:#ffffff;--muted:#666}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, Arial; margin:0; background:var(--bg); color:#111}
+    header{background:var(--accent);color:#fff;padding:20px}
+    .container{max-width:920px;margin:20px auto;padding:18px}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 8px 24px rgba(3,61,176,0.08)}
+    h1{margin:0;font-size:20px}
+    .meta{color:var(--muted);font-size:14px;margin-top:6px}
+    .question-area{margin-top:16px}
+    .question-title{font-weight:600; white-space:pre-wrap}
+    .choices{margin-top:12px}
+    label.choice{display:block;padding:10px;border-radius:8px;border:1px solid #e6e9ef;margin-bottom:8px;cursor:pointer}
+    label.choice input{margin-right:10px}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:8px;border:none;cursor:pointer}
+    .btn.secondary{background:#6b7280}
+    .feedback{margin-top:12px;padding:10px;border-radius:8px}
+    .correct{background:#e6ffed;border-left:6px solid #17a34a}
+    .wrong{background:#fff3f2;border-left:6px solid #e03b3b}
+    .score{font-size:16px;font-weight:700;margin-top:12px}
+    .explain{margin-top:8px;color:#222}
+    input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef}
+    pre.code {background:#f6f8fb;padding:12px;border-radius:8px;border:1px solid #e6e9ef;overflow:auto}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>English for Programming — Single-question Test</h1>
+      <div class="meta">Cada pregunta aparece una por una. Responda y reciba feedback inmediato (en inglés y en español).</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card" id="testCard">
+      <div id="progress" class="meta">Question <span id="qIndex">1</span> of <span id="qTotal">0</span></div>
+
+      <div class="question-area" id="questionArea">
+        <!-- Dynamically populated -->
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="submitBtn">Submit</button>
+        <button class="btn secondary" id="nextBtn" style="display:none">Next</button>
+        <button class="btn secondary" id="showAnswerBtn" style="display:inline-block">Show answer (teacher)</button>
+        <div style="margin-left:auto" id="scoreBox" class="score" aria-live="polite"></div>
+      </div>
+
+      <div id="feedbackWrap"></div>
+    </div>
+
+    <footer>
+      Tip: Use this test to practise English vocabulary used in your presentation. Each question focuses on linking an English phrase with programming/data-analytics concepts.
+    </footer>
+  </main>
+
+<script>
+  // Preguntas (he añadido varias nuevas, algunas con código multilínea usando template literals)
+  const QUESTIONS = [
+    {
+      id: 'q1',
+      text: 'Choose the best English translation used in analytics for: "conjunto de datos"',
+      type: 'text',
+      correct: ['dataset','data set'],
+      explain_en: 'The most common single-word translation is "dataset" (also written "data set").',
+      explain_es: 'La traducción más común es "dataset" o "data set".'
+    },
+    {
+      id: 'q2',
+      text: 'In English, which sentence correctly uses the conditional word "if" (choose the best option)?',
+      type: 'mcq',
+      choices: [
+        'If the value is greater than 10, the function returns true.',
+        'The function runs after if the value is greater than 10.',
+        'If is used at the end of the sentence.'
+      ],
+      correct: [0],
+      explain_en: 'Conditional sentences in English often start with "If" followed by a clause: "If X, then Y". Example: "If the value is greater than 10, the function returns true."',
+      explain_es: 'Las oraciones condicionales en inglés frecuentemente comienzan con "If". Ejemplo: "If the value..."'
+    },
+    {
+      id: 'q3',
+      text: 'Choose the best English explanation of the word "initialize" as used in programming contexts.',
+      type: 'mcq',
+      choices: [
+        'To set a variable to a starting value.',
+        'To delete something permanently.',
+        'To wait for user input.'
+      ],
+      correct: [0],
+      explain_en: '"Initialize" means to set a variable or structure to a starting value before use.',
+      explain_es: '"Initialize" significa asignar un valor inicial a una variable o estructura.'
+    },
+    {
+      id: 'q4',
+      text: 'How is the word "while" commonly used in English outside code? Choose the best completion: "_____ I was studying, the phone rang."',
+      type: 'mcq',
+      choices: [
+        'While',
+        'For',
+        'Void'
+      ],
+      correct: [0],
+      explain_en: '"While" is a conjunction used to describe two actions happening at the same time. Example: "While I was studying, the phone rang."',
+      explain_es: '"While" se usa para hablar de acciones simultáneas: "Mientras estudiaba..."'
+    },
+    {
+      id: 'q5',
+      text: 'Which of these English phrases best matches the concept of a method that does not return a value (Java: void)?',
+      type: 'mcq',
+      choices: [
+        'It performs an action but does not return any result.',
+        'It always returns a number.',
+        'It is used as a data container.'
+      ],
+      correct: [0],
+      explain_en: 'A void method performs an action (side effect) and does not return a value.',
+      explain_es: 'Un método void ejecuta una acción y no devuelve ningún valor.'
+    },
+    {
+      id: 'q6',
+      text: 'Complete in English (single word): "A _____ describes a set of instructions to do a task."',
+      type: 'text',
+      correct: ['algorithm','procedure'],
+      explain_en: 'Common answers include "algorithm" or "procedure"; both describe step-by-step instructions.',
+      explain_es: 'Respuestas comunes: "algorithm" o "procedure", que describen instrucciones paso a paso.'
+    },
+    {
+      id: 'q7',
+      text: 'Choose the best English verb to complete the sentence in a data context: "We _____ the data to remove duplicates."',
+      type: 'mcq',
+      choices: [
+        'clean',
+        'void',
+        'initialize'
+      ],
+      correct: [0],
+      explain_en: 'We "clean" the data means removing duplicates, fixing errors, etc.',
+      explain_es: '"Clean" (limpiar) significa eliminar duplicados o errores en los datos.'
+    },
+    {
+      id: 'q8',
+      text: `If — Behavior description (outputs)
+What will the program print if purchase_amount = 120?
+
+purchase_amount = 120
+if purchase_amount > 100:
+    print("High")
+else:
+    print("Low")`,
+      type: 'mcq',
+      choices: [
+        'Low',
+        'Nothing',
+        'High',
+        'Error'
+      ],
+      correct: [2],
+      explain_en: 'The condition 120 > 100 is true, so the program prints "High".',
+      explain_es: 'La condición 120 > 100 es verdadera, por eso imprime "High".'
+    },
+    {
+      id: 'q9',
+      text: `If + English modal ("can / cannot")
+Which sentence correctly describes the code below?
+
+is_member = False
+if is_member:
+    print("You can access premium reports")
+else:
+    print("You cannot access premium reports")`,
+      type: 'mcq',
+      choices: [
+        'If is_member is False, the program prints "You can access premium reports".',
+        'The program can print both messages at the same time.',
+        'If is_member is False, the program prints "You cannot access premium reports".',
+        'The program will crash because is_member is not defined.'
+      ],
+      correct: [2],
+      explain_en: 'When is_member is False the else branch runs and the program prints the message with "cannot".',
+      explain_es: 'Cuando is_member es False se ejecuta la rama else y se imprime el mensaje con "cannot".'
+    },
+    {
+      id: 'q10',
+      text: `For — Iterations count
+How many times does the loop body execute?
+
+purchases = [10, 20, 30]
+for p in purchases:
+    print(p)`,
+      type: 'mcq',
+      choices: [
+        '1',
+        '2',
+        '3',
+        '4'
+      ],
+      correct: [2],
+      explain_en: 'The list has 3 elements, so the for loop runs 3 times.',
+      explain_es: 'La lista tiene 3 elementos, por eso el for se ejecuta 3 veces.'
+    },
+    {
+      id: 'q11',
+      text: `While — Final value
+What is the final value of i after this loop?
+
+i = 0
+while i < 3:
+    i = i + 2`,
+      type: 'mcq',
+      choices: [
+        '0',
+        '2',
+        '3',
+        '4'
+      ],
+      correct: [3],
+      explain_en: 'Iterations: i=0 → i=2 (still <3 so loop again) → i=4 (now >=3, loop ends). Final i is 4.',
+      explain_es: 'Iteraciones: i=0 → i=2 (aún <3, otra iteración) → i=4 (ahora >=3, el bucle termina). i final es 4.'
+    },
+    {
+      id: 'q12',
+      text: `If + Variables (types)
+Which condition correctly checks whether age (an integer) is at least 18?`,
+      type: 'mcq',
+      choices: [
+        'if age = 18:',
+        'if age >= 18:',
+        'if age == "18":',
+        'if age >="18":'
+      ],
+      correct: [1],
+      explain_en: 'Use >= to test "at least"; == tests equality, and comparing to the string "18" is incorrect for an integer.',
+      explain_es: 'Use >= para probar "al menos"; == compara igualdad y "18" entre comillas es una cadena.'
+    },
+    {
+      id: 'q13',
+      text: `For — Summation (data aggregation)
+What is the value of total after the loop?
+
+prices = [5, 10, 15]
+total = 0
+for p in prices:
+    total = total + p`,
+      type: 'mcq',
+      choices: [
+        '5',
+        '15',
+        '30',
+        '0'
+      ],
+      correct: [2],
+      explain_en: 'The loop adds each price: 5 + 10 + 15 = 30.',
+      explain_es: 'El bucle suma cada precio: 5 + 10 + 15 = 30.'
+    },
+    {
+      id: 'q14',
+      text: `For + control flow (break)
+How many times does the variable count increase?
+
+count = 0
+for x in [1,2,3,4]:
+    count += 1
+    if x == 3:
+        break`,
+      type: 'mcq',
+      choices: [
+        '1',
+        '2',
+        '3',
+        '4'
+      ],
+      correct: [2],
+      explain_en: 'The loop increments count for x=1,2,3 then breaks when x==3 → count is 3.',
+      explain_es: 'El bucle incrementa count para x=1,2,3 y luego se rompe cuando x==3 → count es 3.'
+    },
+    {
+      id: 'q15',
+      text: `Combine english-tech comprehension (present simple + control flow)
+Description: "If a dataset row has is_active = True, the system can (present simple) include the row in analysis; otherwise it cannot."
+Which snippet implements that idea (Python-style)?`,
+      type: 'mcq',
+      choices: [
+        `if is_active == True:
+    include = False
+else:
+    include = True`,
+        `if is_active:
+    include = True
+else:
+    include = False`,
+        'if is_active = True:\n    include = True',
+        'while is_active:\n    include = True'
+      ],
+      correct: [1],
+      explain_en: 'Option (b) correctly uses the if to set include = True when is_active is truthy; (c) uses assignment in the if (syntax error), (d) would loop while is_active is True.',
+      explain_es: 'La opción (b) usa if correctamente para asignar include = True cuando is_active es verdadero; (c) usa asignación en el if (error de sintaxis), (d) sería un bucle.'
+    },
+    {
+      id: 'q16',
+      text: `For + continue (count odd numbers)
+How many times does count increase?
+
+count = 0
+for x in [1,2,3,4,5]:
+    if x % 2 == 0:
+        continue
+    count += 1`,
+      type: 'mcq',
+      choices: [
+        '2',
+        '3',
+        '5',
+        '4'
+      ],
+      correct: [1],
+      explain_en: 'continue skips even numbers (2,4). The odd numbers 1,3,5 are counted → 3 times.',
+      explain_es: 'continue salta los pares (2,4). Se cuentan 1,3,5 → 3 veces.'
+    },
+    {
+      id: 'q17',
+      text: `Nested for loops (combinations)
+How many pairs are printed?
+
+for i in range(2):
+    for j in range(3):
+        print(i, j)`,
+      type: 'mcq',
+      choices: [
+        '3',
+        '6',
+        '5',
+        '2'
+      ],
+      correct: [1],
+      explain_en: '2 × 3 iterations = 6 pairs printed.',
+      explain_es: '2 × 3 iteraciones = 6 pares impresos.'
+    },
+    {
+      id: 'q18',
+      text: `while + break (final value)
+What is the final value of i?
+
+i = 0
+while i < 5:
+    if i == 2:
+        break
+    i += 1`,
+      type: 'mcq',
+      choices: [
+        '0',
+        '1',
+        '2',
+        '5'
+      ],
+      correct: [2],
+      explain_en: 'When i reaches 2 the break executes; the final value is 2.',
+      explain_es: 'Cuando i llega a 2 se ejecuta break; el valor final es 2.'
+    },
+    {
+      id: 'q19',
+      text: `If + English modal (can / cannot)
+Given ai_accuracy = 0.85, which printed sentence is correct?
+
+ai_accuracy = 0.85
+if ai_accuracy > 0.9:
+    print("AI can make near-perfect predictions")
+else:
+    print("AI cannot make near-perfect predictions")`,
+      type: 'mcq',
+      choices: [
+        '"AI can make near-perfect predictions"',
+        '"AI cannot make near-perfect predictions"',
+        'Both sentences together',
+        'No output'
+      ],
+      correct: [1],
+      explain_en: '0.85 ≤ 0.9, so the program prints the sentence with "cannot".',
+      explain_es: '0.85 ≤ 0.9, entonces se imprime la frase con cannot.'
+    },
+    {
+      id: 'q20',
+      text: `For + condición (agregación selectiva)
+What is the value of total after the loop?
+
+prices = [5, 12, 7, 20]
+total = 0
+for p in prices:
+    if p > 10:
+        total += p`,
+      type: 'mcq',
+      choices: [
+        '19',
+        '32',
+        '44',
+        '0'
+      ],
+      correct: [1],
+      explain_en: 'Only 12 and 20 are summed → total = 32.',
+      explain_es: 'Se suman solo 12 y 20 → total = 32.'
+    },
+
+    // --- Nuevas preguntas añadidas ---
+    {
+      id: 'q23',
+      text: 'Complete (single word): "A _____ is a function associated with an object (in OOP)."',
+      type: 'text',
+      correct: ['method'],
+      explain_en: 'A "method" is a function bound to an object/class.',
+      explain_es: 'Un "method" es una función ligada a un objeto/clase.'
+    },
+    {
+      id: 'q24',
+      text: `What will this JavaScript code log?
+
+const a = 2;
+if (a > 1) {
+  console.log("Greater");
+} else {
+  console.log("Smaller");
+}`,
+      type: 'mcq',
+      choices: [
+        'Nothing',
+        'Greater',
+        'Smaller',
+        'Error'
+      ],
+      correct: [1],
+      explain_en: 'a is 2 which is > 1, so it logs "Greater".',
+      explain_es: 'a es 2 (>1), por eso imprime "Greater".'
+    },
+    {
+      id: 'q25',
+      text: 'Which English phrase best translates "bucle for" in programming?',
+      type: 'mcq',
+      choices: [
+        'for loop',
+        'loop forever',
+        'repeat function'
+      ],
+      correct: [0],
+      explain_en: '"for loop" is the standard English term for "bucle for".',
+      explain_es: '"for loop" es la traducción estándar.'
+    },
+    {
+      id: 'q26',
+      text: 'Choose best verb: "We _____ the API endpoint to fetch user profiles."',
+      type: 'mcq',
+      choices: [
+        'call',
+        'render',
+        'listen'
+      ],
+      correct: [0],
+      explain_en: 'You "call" an API endpoint to request data.',
+      explain_es: 'Se "call" (llama) a un endpoint para pedir datos.'
+    },
+    {
+      id: 'q27',
+      text: `Which of these types are immutable in Python? (select both)`,
+      type: 'mcq-multi',
+      choices: [
+        'tuple',
+        'list',
+        'str',
+        'dict'
+      ],
+      correct: [0,2],
+      explain_en: 'In Python, tuples and strings (str) are immutable; lists and dicts are mutable.',
+      explain_es: 'Tuples y strings son inmutables; lists y dicts son mutables.'
+    }
+  ];
+
+  let index = 0;
+  let score = 0;
+  const total = QUESTIONS.length;
+
+  // helper to update score UI
+  function updateScoreBox(){ document.getElementById('scoreBox').textContent = `Score: ${score} / ${total}`; }
+
+  // Normalize text answers
+  function normalize(s){ return (s||'').trim().toLowerCase(); }
+
+  // Render a question. If q.text has newlines, show as <pre> for code blocks.
+  function renderQuestion(){
+    const q = QUESTIONS[index];
+    document.getElementById('qIndex').textContent = index+1;
+    const area = document.getElementById('questionArea');
+    area.innerHTML = '';
+
+    const titleWrapper = document.createElement('div');
+    titleWrapper.className = 'question-title';
+    // if text contains code/newlines, render as <pre> for clarity
+    if (q.text.includes('\n')) {
+      const pre = document.createElement('pre');
+      pre.className = 'code';
+      pre.textContent = q.text;
+      titleWrapper.appendChild(pre);
+    } else {
+      titleWrapper.textContent = q.text;
+    }
+    area.appendChild(titleWrapper);
+
+    const choicesWrap = document.createElement('div');
+    choicesWrap.className = 'choices';
+
+    if(q.type === 'mcq'){
+      q.choices.forEach((ch,i)=>{
+        const id = `${q.id}_ch_${i}`;
+        const label = document.createElement('label');
+        label.className = 'choice';
+        label.innerHTML = `<input type="radio" name="answer" value="${i}" id="${id}" /> <span>${ch}</span>`;
+        choicesWrap.appendChild(label);
+      });
+    } else if(q.type === 'mcq-multi'){
+      q.choices.forEach((ch,i)=>{
+        const id = `${q.id}_ch_${i}`;
+        const label = document.createElement('label');
+        label.className = 'choice';
+        label.innerHTML = `<input type="checkbox" name="answer_multi" value="${i}" id="${id}" /> <span>${ch}</span>`;
+        choicesWrap.appendChild(label);
+      });
+    } else if(q.type === 'text'){
+      choicesWrap.innerHTML = `<input type="text" id="textAnswer" placeholder="Write your answer here (one word)" />`;
+    }
+
+    area.appendChild(choicesWrap);
+
+    // reset feedback and buttons
+    document.getElementById('feedbackWrap').innerHTML = '';
+    document.getElementById('submitBtn').style.display = 'inline-block';
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('showAnswerBtn').style.display = 'inline-block';
+    // hide restart (only shown on final)
+    const restart = document.getElementById('restartBtn');
+    if (restart) restart.style.display = 'none';
+    updateScoreBox();
+  }
+
+  // Evaluate arrays equality ignoring order
+  function arraysEqual(a,b){
+    if(a.length !== b.length) return false;
+    const sa = a.slice().sort();
+    const sb = b.slice().sort();
+    return sa.every((v,i)=>v===sb[i]);
+  }
+
+  // Evaluate answer and show feedback
+  function evaluateAnswer(q, ans){
+    const feedbackWrap = document.getElementById('feedbackWrap');
+    feedbackWrap.innerHTML = '';
+
+    let correct = false;
+    if(q.type === 'mcq'){
+      // q.correct may be array of indices or single index number
+      if(Array.isArray(q.correct)) correct = q.correct.includes(ans);
+      else correct = (q.correct === ans);
+    } else if(q.type === 'mcq-multi'){
+      // ans is array of ints
+      correct = arraysEqual(ans, q.correct);
+    } else {
+      const candidate = normalize(ans);
+      correct = q.correct.some(c => normalize(c) === candidate || candidate === normalize(c).replace(/\s+/g,''));
+    }
+
+    const fb = document.createElement('div');
+    fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
+    fb.innerHTML = `<strong>${correct ? 'Correct' : 'Incorrect'}</strong>` +
+      `<div class="explain" style="margin-top:8px"><em>English:</em> ${q.explain_en}</div>` +
+      `<div class="explain" style="margin-top:6px"><em>Español:</em> ${q.explain_es}</div>`;
+
+    feedbackWrap.appendChild(fb);
+
+    // update score immediately
+    if(correct) score++;
+    updateScoreBox();
+
+    // UI change: show Next and hide Submit
+    document.getElementById('submitBtn').style.display = 'none';
+    document.getElementById('nextBtn').style.display = 'inline-block';
+    document.getElementById('showAnswerBtn').style.display = 'none';
+  }
+
+  // Show final screen with restart button
+  function showFinal(){
+    const area = document.getElementById('questionArea');
+    area.innerHTML = `<div style="font-size:18px;font-weight:700">Test completed</div>
+      <div style="margin-top:8px">Final score: ${score} / ${total} — ${Math.round((score/total)*100)}%</div>`;
+
+    document.getElementById('feedbackWrap').innerHTML = '';
+
+    document.getElementById('submitBtn').style.display = 'none';
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('showAnswerBtn').style.display = 'inline-block';
+
+    // create or show restart button
+    let restart = document.getElementById('restartBtn');
+    if(!restart){
+      restart = document.createElement('button');
+      restart.id = 'restartBtn';
+      restart.className = 'btn secondary';
+      restart.textContent = 'Restart Quiz';
+      restart.style.marginLeft = '8px';
+      // attach after showAnswerBtn
+      const controls = document.querySelector('.controls');
+      controls.appendChild(restart);
+      restart.addEventListener('click', ()=> {
+        index = 0;
+        score = 0;
+        renderQuestion();
+      });
+    } else {
+      restart.style.display = 'inline-block';
+    }
+    updateScoreBox();
+  }
+
+  // Show answer (teacher) without changing score
+  function revealAnswer(q){
+    const feedbackWrap = document.getElementById('feedbackWrap');
+    feedbackWrap.innerHTML = '';
+    const fb = document.createElement('div');
+    fb.className = 'feedback correct';
+    let ansText = '';
+
+    if(q.type === 'text'){
+      ansText = q.correct.join(' / ');
+    } else if (q.type === 'mcq' || q.type === 'mcq-multi') {
+      if (Array.isArray(q.correct)) {
+        ansText = q.correct.map(i => q.choices[i]).join(' / ');
+      } else if (typeof q.correct === 'number') {
+        ansText = q.choices[q.correct];
+      } else {
+        // fallback
+        ansText = String(q.correct);
+      }
+    } else {
+      ansText = String(q.correct);
+    }
+
+    fb.innerHTML = `<strong>Answer:</strong> <div style="margin-top:8px">${ansText}</div>` +
+      `<div class="explain" style="margin-top:8px"><em>English:</em> ${q.explain_en}</div>` +
+      `<div class="explain" style="margin-top:6px"><em>Español:</em> ${q.explain_es}</div>`;
+    feedbackWrap.appendChild(fb);
+  }
+
+  // Event listeners
+  document.getElementById('submitBtn').addEventListener('click', ()=>{
+    const q = QUESTIONS[index];
+    if(q.type === 'mcq'){
+      const checked = document.querySelector('input[name="answer"]:checked');
+      if(!checked){ alert('Please select an option.'); return; }
+      const userAnswer = parseInt(checked.value,10);
+      evaluateAnswer(q, userAnswer);
+    } else if(q.type === 'mcq-multi'){
+      const checks = Array.from(document.querySelectorAll('input[name="answer_multi"]:checked')).map(c=>parseInt(c.value,10));
+      if(checks.length === 0){ alert('Please select at least one option.'); return; }
+      evaluateAnswer(q, checks);
+    } else {
+      const val = document.getElementById('textAnswer').value;
+      if(!val){ alert('Please write your answer.'); return; }
+      evaluateAnswer(q, val);
+    }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', ()=>{
+    index++;
+    if(index >= total){ showFinal(); }
+    else { renderQuestion(); }
+  });
+
+  document.getElementById('showAnswerBtn').addEventListener('click', ()=>{
+    const q = QUESTIONS[index];
+    // Reveal answer but don't modify score
+    revealAnswer(q);
+    document.getElementById('submitBtn').style.display = 'none';
+    document.getElementById('nextBtn').style.display = 'inline-block';
+  });
+
+  // Start when DOM is ready
+  window.addEventListener('DOMContentLoaded', ()=>{
+    document.getElementById('qTotal').textContent = total;
+    renderQuestion();
+  });
+</script>
+</body>
+</html>
